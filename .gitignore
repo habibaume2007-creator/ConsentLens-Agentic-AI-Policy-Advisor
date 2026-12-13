@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.streamlit/secrets.toml
+.env
+.env.*
+*.log
+.DS_Store
+
+# Local backups and staging
+backup*/
+_v2_staging/
+
+# Local application data
+.streamlit/secrets.toml

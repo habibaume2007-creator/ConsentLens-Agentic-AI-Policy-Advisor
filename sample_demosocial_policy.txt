@@ -1,0 +1,54 @@
+DEMOSOCIAL — PRIVACY POLICY AND TERMS OF SERVICE
+Last Updated: December 2026
+
+1. INFORMATION WE COLLECT
+
+When you create a DemoSocial account, we collect your name, email address, username, and password. We also collect device information, IP address, browser type, and application usage data, including the pages you visit and the features you use.
+
+We may collect your location information when you enable location services on your device. You can disable location permissions through your device settings.
+
+2. HOW WE USE YOUR INFORMATION
+
+We use your information to create and manage your account, provide platform services, personalize your experience, improve application performance, and communicate important service updates.
+
+We may use your activity and preferences to display personalized advertisements and recommend content that may interest you.
+
+3. THIRD-PARTY DATA SHARING
+
+We may share personal information with third-party service providers who help us operate our platform and provide advertising services.
+
+These providers may process information on our behalf. We may also disclose information when required by applicable law or when necessary to protect our legal rights and platform security.
+
+4. DATA STORAGE AND RETENTION
+
+We retain personal information for as long as your account remains active or as necessary to provide our services.
+
+If you delete your account, we will initiate the deletion process. However, some information may be retained where necessary for legal obligations, security, or legitimate business purposes.
+
+5. USER RIGHTS AND PRIVACY CONTROLS
+
+You may access and update certain personal information through your account settings. You may also request account deletion and disable location permissions through your device settings.
+
+You can manage certain advertising preferences through the application settings. However, disabling personalized advertisements may not eliminate all advertisements.
+
+6. USER-GENERATED CONTENT
+
+You retain ownership of the photographs, videos, comments, and other content you upload to DemoSocial.
+
+By uploading content, you grant DemoSocial a non-exclusive, worldwide, royalty-free licence to host, store, display, reproduce, and distribute your content as necessary to operate and promote the platform.
+
+7. SECURITY
+
+We use reasonable technical and organizational security measures to protect personal information. However, no internet-based service can guarantee complete security.
+
+8. POLICY CHANGES
+
+We may update this Privacy Policy periodically. We will publish revised policies within the application. Continued use of DemoSocial after changes become effective constitutes acceptance of the revised terms.
+
+9. ADDITIONAL INFORMATION
+
+This policy does not specify whether uploaded photographs or videos may be used to train artificial intelligence models.
+
+The policy also does not specify a fixed retention period for information remaining after account deletion.
+
+For questions about this policy, users may contact the DemoSocial Privacy Support Team.
