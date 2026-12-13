@@ -29,7 +29,7 @@ from urllib.parse import urljoin, urlparse
 # Local fallback model. Cloud deployments use GEMINI_MODEL from Streamlit secrets.
 MODEL = "qwen3:0.6b"
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-PIPELINE_VERSION = "2.3-gemini-cloud"
+PIPELINE_VERSION = "2.4-pdf-extraction-cleanup"
 
 OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -473,7 +473,19 @@ def chunk_policy(policy: str, limit: int = CHUNK_CHARS) -> list[str]:
 
 # --------------------------- Document tools ---------------------------
 
+
 def extract_pdf(file_bytes: bytes) -> str:
+    """
+    Extract readable policy text from PDF files.
+
+    Improvements:
+    - Reads text blocks in document order.
+    - Removes common navigation and media artefacts.
+    - Separates page boundaries and text blocks.
+    - Cleans whitespace around punctuation.
+    - Preserves original policy wording.
+    - Retains page numbers for evidence traceability.
+    """
     try:
         import pymupdf
     except ImportError as exc:
@@ -481,13 +493,156 @@ def extract_pdf(file_bytes: bytes) -> str:
             "PDF support is missing. Run `python -m pip install pymupdf`."
         ) from exc
 
-    pages: list[str] = []
-    with pymupdf.open(stream=file_bytes, filetype="pdf") as document:
+    def clean_block(raw_text: str) -> str:
+        text = (
+            str(raw_text)
+            .replace("\x00", "")
+            .replace("\u00ad", "")
+        )
+
+        # Remove embedded video timestamps.
+        text = re.sub(
+            r"\b\d{1,2}:\d{2}\s*/\s*\d{1,2}:\d{2}\b",
+            " ",
+            text
+        )
+
+        # Remove common website navigation elements.
+        navigation_patterns = [
+            r"view printable version",
+            r"see previous versions",
+            r"learn more in privacy center about managing your privacy",
+        ]
+
+        for pattern in navigation_patterns:
+            text = re.sub(
+                pattern, " ", text, flags=re.IGNORECASE
+            )
+
+        # Remove document metadata from evidence text.
+        text = re.sub(
+            r"\beffective\s+[a-z]+\s+\d{1,2},\s+\d{4}\b",
+            " ",
+            text,
+            flags=re.IGNORECASE
+        )
+
+        # Remove separators left by PDF navigation elements.
+        text = re.sub(r"[|]{1,}", " ", text)
+
+        # Separate common headings from the substantive text.
+        text = re.sub(
+            r"^\s*highlights\s+(?=we at meta\b)",
+            "",
+            text,
+            flags=re.IGNORECASE
+        )
+
+        text = re.sub(
+            r"^\s*meta products\s+(?=in the privacy policy\b)",
+            "",
+            text,
+            flags=re.IGNORECASE
+        )
+
+        text = re.sub(
+            r"what information do we collect\?\s*$",
+            "",
+            text,
+            flags=re.IGNORECASE
+        )
+
+        cleaned_lines = []
+
+        for raw_line in text.splitlines():
+            line = re.sub(r"\s+", " ", raw_line).strip(
+                " \t|•·"
+            )
+
+            if not line:
+                continue
+
+            # Remove standalone timestamps.
+            if re.fullmatch(
+                r"\d{1,2}:\d{2}(?:\s*/\s*\d{1,2}:\d{2})?",
+                line
+            ):
+                continue
+
+            # Remove standalone navigation headings.
+            if line.casefold() in {
+                "highlights",
+                "meta products",
+                "view printable version",
+                "see previous versions",
+                "information we collect",
+                "what information do we collect?",
+            }:
+                continue
+
+            cleaned_lines.append(line)
+
+        # Join PDF visual line wraps into readable text.
+        text = " ".join(cleaned_lines)
+
+        # Preserve hyphens while removing unnecessary line spacing.
+        text = re.sub(r"(?<=\w)-\s+(?=\w)", "-", text)
+
+        # Correct spaces before punctuation.
+        text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+
+        # Normalize repeated whitespace.
+        text = re.sub(r"[ \t]{2,}", " ", text)
+
+        return text.strip()
+
+    pages = []
+
+    with pymupdf.open(
+        stream=file_bytes,
+        filetype="pdf"
+    ) as document:
+
         for number, page in enumerate(document, start=1):
-            text = page.get_text()
-            if text.strip():
-                pages.append(f"[PAGE {number}]\n{text}")
+
+            page_parts = []
+
+            # Extract individual text blocks in reading order.
+            blocks = page.get_text("blocks", sort=True)
+
+            for block in blocks:
+
+                if len(block) < 5:
+                    continue
+
+                # Ignore image and non-text blocks.
+                if len(block) >= 7 and block[6] != 0:
+                    continue
+
+                block_text = clean_block(block[4])
+
+                if block_text:
+                    page_parts.append(block_text)
+
+            # Fallback for PDFs with unusual block structures.
+            if not page_parts:
+                fallback = clean_block(
+                    page.get_text("text", sort=True)
+                )
+
+                if fallback:
+                    page_parts.append(fallback)
+
+            if page_parts:
+                page_content = "\n\n".join(page_parts)
+
+                # Keep page markers separate from policy passages.
+                pages.append(
+                    f"[PAGE {number}]\n\n{page_content}"
+                )
+
     return "\n\n".join(pages)
+
 
 
 class VisibleTextParser(HTMLParser):
